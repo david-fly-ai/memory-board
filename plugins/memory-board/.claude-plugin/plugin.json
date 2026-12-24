@@ -1,0 +1,7 @@
+{
+  "name": "memory-board",
+  "version": "0.3.1",
+  "description": "See everything Claude remembers about you as a clickable map, and fix, confirm, drop, block or delete any of it.",
+  "author": { "name": "David Hixon" },
+  "keywords": ["memory", "mind map", "personal"]
+}

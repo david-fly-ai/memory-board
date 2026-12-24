@@ -1,0 +1,12 @@
+{
+  "name": "memory-board-marketplace",
+  "description": "See and fix what Claude remembers about you.",
+  "owner": { "name": "David Hixon" },
+  "plugins": [
+    {
+      "name": "memory-board",
+      "source": "./plugins/memory-board",
+      "description": "See everything Claude remembers about you as a clickable map, and fix, confirm, drop, block or delete any of it."
+    }
+  ]
+}

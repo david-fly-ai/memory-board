@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Memory board</title>
+<meta name="claude:search" content="A private mind map of what Claude remembers about its owner. Bubbles open from categories to topics to single facts, and each one can be edited, confirmed, dropped, blocked or deleted. Filled bubbles are real, clear dashed ones are only ideas. It has two looks: Moonlight, a blue night lake with chalk stone and moss, and Sunset, an indigo to amber fade. Every bubble has a box for a written note. Also called a memory map, memory dashboard or memory page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- memory-board template 4 -->
+<script>try{if(localStorage.look==="sunset")document.documentElement.dataset.look="sunset"}catch{}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* Two looks, one rule: a bubble takes its colour from how high it sits, so the whole map reads as one fade.
+   Filled = real. Clear with a dashed rim = only an idea. A "?" badge = needs a look. */
+:root{--face:"Times New Roman",Tinos,Times,serif;--out:cubic-bezier(.23,1,.32,1);
+--sky:linear-gradient(#050b22 0,#0c2250 28%,#1d467d 48%,#5b8ab4 64%,#1f4269 77%,#0a1d3b 90%,#050d1e 100%);
+--ink:#f3f2ea;--soft:#b6c6dd;--rule:#ffffff2b;--paper:#0b1b38;--field:#142a50;--line:#e6edf5;--lineo:.36;
+--glass:#0e2347ee;--rim:#c8d7ebb8;--glassink:#f3f2ea;--hub:#ece8dc;--hubink:#12284a;
+--badge:#b7d673;--badgeink:#16331b;--wait:#7cc0ff;--memo:#f3f0e2;--gap:#0b1b38;
+--go:#f0eee4;--goink:#12284a;--warn:#dcd79a;--link:#abc9f5;--focus:#a9cc6a;--shade:#030a1c8c}
+:root[data-look=sunset]{
+--sky:linear-gradient(#cfc0ff 0,#eab6f0 28%,#ffb5cd 52%,#ffc5a2 76%,#ffdf9c 100%);
+--ink:#2a114f;--soft:#5f4580;--rule:#6a24b433;--paper:#fff8f6;--field:#ffffff;--line:#5b1f9c;--lineo:.36;
+--glass:#fff5f8eb;--rim:#7a2aa8;--glassink:#2a114f;--hub:#fff;--hubink:#fff;
+--badge:#ffffff;--badgeink:#a3125f;--wait:#2b1a86;--gap:#fff3ee;
+--go:#a81c86;--goink:#ffffff;--warn:#9c1445;--link:#7a1fa6;--focus:#2b1a86;--shade:#7a2a5a4d}
+:root{color-scheme:dark}:root[data-look=sunset]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px;background:var(--sky);color:var(--ink);font:18px/1.45 var(--face);overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.moonlight-only,.sunset-only{display:none}
+:root:not([data-look=sunset]) .moonlight-only,:root[data-look=sunset] .sunset-only{display:inline}
+
+header{position:relative;grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:14px 18px}
+h1{font-size:28px;line-height:1.05;font-weight:700;margin:0 auto 0 0;white-space:nowrap}
+header input{width:min(230px,26vw);height:46px;padding:0 16px;border-radius:23px;border:1.5px solid var(--rim);background:var(--glass);color:var(--glassink)}
+header input::placeholder{color:var(--glassink);opacity:.78}
+.pill{height:46px;padding:0 17px;border-radius:23px;border:1.5px solid var(--rim);background:var(--glass);color:var(--glassink);white-space:nowrap;transition:transform .14s var(--out)}
+.pill:active,.b:active{transform:scale(.97)}
+#save{background:var(--go);border-color:var(--go);color:var(--goink);font-weight:700}
+#save.hot{box-shadow:0 0 0 3px var(--gap),0 0 0 6px var(--wait)}
+
+main{position:relative;overflow:hidden}
+#scroll{position:absolute;inset:0 0 46px;overflow:auto;overscroll-behavior:contain}
+#world{position:relative;min-height:100%}
+#lines{position:absolute;inset:0;pointer-events:none}
+#lines line{stroke:var(--line);stroke-opacity:var(--lineo);stroke-width:2}
+.n{position:absolute;left:0;top:0;border-radius:50%;border:0;padding:0;display:grid;place-content:center;justify-items:center;text-align:center;font-size:17px;line-height:1.1;color:var(--t);
+background:radial-gradient(circle at 34% 20%,#ffffff40,#fff0 46%),linear-gradient(var(--c1),var(--c2));
+box-shadow:inset 0 0 0 1.5px #ffffff4d,0 8px 20px var(--shade)}
+.n span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;width:calc(var(--d)*.8);overflow-wrap:break-word;hyphens:auto;padding-bottom:1px}
+.n small{font-size:15px;opacity:.9}
+.n.cat{font-size:20px;font-weight:700}.n.cat small{font-weight:400}
+.n.fact,.n.hit{font-size:15px}
+.n.root,.n.mid{font-weight:700;color:var(--hubink);
+background:radial-gradient(circle at 68% 62%,#b9b6b0a6 0 9%,#fff0 10%),radial-gradient(circle at 34% 68%,#bdbab38c 0 13%,#fff0 14.5%),radial-gradient(circle at 60% 24%,#bfbcb58c 0 7%,#fff0 8%),radial-gradient(circle at 38% 34%,#fdfbf4,#e6e2d6 58%,#bdb9c4);
+box-shadow:0 0 34px #e2ecff85,0 0 90px #9fc4ff59}
+/* chalk stone with moss creeping up from below */
+:root:not([data-look=sunset]) .n.cat{color:#12284a;background:radial-gradient(circle at 34% 20%,#fff,#fff0 44%),radial-gradient(46% 19% at 24% 99%,#55733a 96%,#fff0),radial-gradient(44% 14% at 58% 101%,#436030 96%,#fff0),radial-gradient(30% 28% at 97% 88%,#2f4b26 96%,#fff0),linear-gradient(168deg,#f4f2e9,#cdd5dc 66%,#9eacbb)}
+.n.root{font-size:29px}.n.mid{font-size:21px}
+:root[data-look=sunset] :is(.n.root,.n.mid){background:radial-gradient(circle at 34% 18%,#ffffff40,#fff0 44%),linear-gradient(#2b1a86,#7618af 26%,#b81a7c 52%,#cf2559 74%,#d9591f);box-shadow:0 0 0 7px #ffffffb0,0 0 0 9px #d3157f73,0 12px 34px #7a2a5a59}
+.n:is(.maybe,.off,.up,.tuck,.plus){background:var(--glass);color:var(--glassink);box-shadow:0 6px 16px var(--shade);border:1.5px solid var(--rim)}
+.n.maybe{border:2.5px dashed var(--rim)}
+.n.off{border-style:dotted;font-style:italic}
+.n.up,.n.tuck{font-size:16px}
+.n.plus{border-width:2px;font-weight:700}
+.n.look::after{content:"?";position:absolute;top:3%;right:3%;width:26px;height:26px;border-radius:50%;background:var(--badge);color:var(--badgeink);font:700 18px/26px var(--face);box-shadow:0 0 0 1.5px var(--badgeink)}
+.n.wait{outline:3.5px solid var(--wait);outline-offset:3px}
+.n.memo::before{content:"";position:absolute;bottom:3%;right:9%;width:24px;height:24px;border-radius:50%;background:linear-gradient(var(--badgeink) 0 0) 50% 8px/12px 2px no-repeat,linear-gradient(var(--badgeink) 0 0) 50% 12px/12px 2px no-repeat,linear-gradient(var(--badgeink) 0 0) 6px 16px/8px 2px no-repeat,var(--memo,var(--badge));box-shadow:0 0 0 1.5px var(--badgeink)}
+.n.sel{outline:3.5px solid var(--ink);outline-offset:3px}
+.n:focus-visible{outline:3.5px solid var(--focus);outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.n:hover{filter:brightness(1.09)}}
+.dot{position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--ink);pointer-events:none}
+.dot.maybe{background:transparent;border:2px dashed var(--ink)}.dot.look{background:var(--badge);box-shadow:0 0 0 1.5px var(--badgeink)}.dot.off{opacity:.45}
+#foot{position:absolute;inset:auto 0 0;height:46px;display:flex;align-items:center;gap:20px;padding:0 18px;font-size:16px;white-space:nowrap;overflow-x:auto}
+#foot span,#foot b{flex:none}#foot b{font-weight:400;margin-left:auto}
+#foot i{display:inline-block;width:16px;height:16px;border-radius:50%;margin:-2px 7px 0 0;vertical-align:middle;font:700 13px/16px var(--face);text-align:center}
+#foot i.real{background:linear-gradient(#3a66c8,#4a8048)}:root[data-look=sunset] #foot i.real{background:linear-gradient(#6a24b4,#e0265f)}
+#foot i.maybe{border:2px dashed var(--ink)}#foot i.look{background:var(--badge);color:var(--badgeink)}#foot i.edit{border:3px solid var(--wait)}#foot i.memo{background:linear-gradient(var(--badgeink) 0 0) 50% 5px/8px 1.5px no-repeat,linear-gradient(var(--badgeink) 0 0) 50% 8px/8px 1.5px no-repeat,linear-gradient(var(--badgeink) 0 0) 4px 11px/5px 1.5px no-repeat,var(--memo,var(--badge))}
+:root[data-look=sunset] #foot :is(i.look,i.memo){box-shadow:0 0 0 1.5px var(--badgeink)}
+#msg{position:absolute;inset:0 0 46px;display:grid;place-content:center;text-align:center;padding:24px;font-size:22px}
+#msg p{margin:0;max-width:34ch}
+#open{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);display:none;height:46px;padding:0 22px;border:0;border-radius:23px;background:var(--go);color:var(--goink);font-weight:700;box-shadow:0 6px 18px var(--shade)}
+
+aside{position:relative;background:var(--paper);overflow-y:auto;overscroll-behavior:contain;padding:22px 22px 40px;border-radius:26px 0 0 0}
+aside h2,dialog h2{font-size:30px;line-height:1.08;font-weight:700;margin:0 0 6px;text-wrap:balance;overflow-wrap:anywhere}
+aside h3{font-size:19px;font-weight:700;margin:26px 0 4px}
+aside p{margin:0 0 12px;color:var(--soft)}
+aside label{display:block;font-size:17px;font-weight:700;margin:14px 0 5px}
+aside input,aside textarea,aside select{width:100%;min-height:46px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--rule);background:var(--field);color:var(--ink)}
+aside textarea{min-height:140px;resize:vertical}aside ::placeholder{color:var(--soft);opacity:1}
+.note{margin-top:20px;padding:14px 16px 16px;border-radius:18px;background:var(--rule)}.note label{margin-top:0}.note textarea{min-height:92px}.note .row{margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.b{min-height:46px;padding:0 18px;border-radius:23px;border:1.5px solid var(--rim);background:transparent;color:inherit;transition:transform .14s var(--out)}
+.b.go{background:var(--go);border-color:var(--go);color:var(--goink);font-weight:700}
+.b.bad{color:var(--warn)}
+.f{display:block;width:100%;text-align:left;background:none;border:0;border-top:1.5px solid var(--rule);padding:12px 0;overflow-wrap:anywhere}
+.f strong{font-weight:700;display:block}
+.f em{font-style:normal;font-size:16px;color:var(--soft);display:block}
+.f em.look{color:var(--warn)}
+.f:hover strong,.f:hover>span{color:var(--link)}
+.why{color:var(--warn);border:1.5px solid currentColor;border-radius:12px;padding:10px 14px;margin:10px 0}
+.back{background:none;border:0;padding:0;min-height:44px;color:var(--link);margin:-10px 0 2px;text-decoration:underline;text-underline-offset:3px}
+#grab{display:none}
+#toast{position:fixed;z-index:9;left:18px;bottom:62px;max-width:min(460px,calc(100vw - 36px));display:flex;align-items:center;gap:14px;background:var(--paper);color:var(--ink);border:1.5px solid var(--rim);border-radius:16px;padding:8px 8px 8px 18px;box-shadow:0 10px 30px var(--shade)}
+#toast button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--rule);color:var(--ink);white-space:nowrap}
+
+dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:26px;padding:28px;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px #05071d99}
+dialog::backdrop{background:#0a0c2ab8}
+dialog p{margin:0 0 6px;color:var(--soft)}
+dialog ol{list-style:none;margin:20px 0 0;padding:0;counter-reset:s}
+dialog li{counter-increment:s;position:relative;padding:0 0 22px 48px}
+dialog li::before{content:counter(s);position:absolute;left:0;top:-3px;width:34px;height:34px;border-radius:50%;background:var(--go);color:var(--goink);font-weight:700;text-align:center;line-height:34px}
+dialog li b{display:block;font-size:20px}
+#say{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding:8px 8px 8px 18px;border:1.5px solid var(--rim);border-radius:16px;background:var(--field);font-size:20px}
+#say output{user-select:all;overflow-wrap:anywhere}
+
+@media(max-width:900px){
+body{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}header input{order:9;flex:1 1 100%;width:100%}.long{display:none}#open.on{display:block}
+aside{position:fixed;z-index:5;inset:auto 0 0;max-height:74%;border-radius:26px 26px 0 0;transform:translateY(102%);visibility:hidden;transition:transform .32s cubic-bezier(.32,.72,0,1),visibility 0s .32s}
+aside.on{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.32,.72,0,1)}
+#grab{display:block;float:right;margin:-8px -6px 0 8px}}
+@media(max-width:560px){
+header{padding:10px 14px;gap:8px}h1{font-size:23px;white-space:normal}.pill{padding:0 14px}
+h1{flex:1}#save{order:1}header input{order:2;flex:1 1 110px;width:110px}#addTopic{order:3}#look{order:4}header::after{content:"";order:1;flex-basis:100%;height:0;margin-top:-8px}
+#foot{gap:14px;font-size:15px;padding:0 14px}#foot b{display:none}
+.n span{width:calc(var(--d)*.88)}.n.cat{font-size:17px}.n.topic{font-size:16px}.n.up,.n.tuck{font-size:15px}.n.root{font-size:25px}.n.mid{font-size:19px}dialog{padding:22px}#say{padding-left:14px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<radialGradient id="mist"><stop offset="0" stop-color="#cfe0f2" stop-opacity=".5"/><stop offset="1" stop-color="#cfe0f2" stop-opacity="0"/></radialGradient>
+<linearGradient id="far" x2="0" y2="1"><stop offset="0" stop-color="#eef3f7"/><stop offset=".3" stop-color="#9db6d2"/><stop offset="1" stop-color="#355f91"/></linearGradient>
+<linearGradient id="near" x2="0" y2="1"><stop offset="0" stop-color="#1d4247"/><stop offset="1" stop-color="#10292f"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop offset="0" stop-color="#4c7ba6"/><stop offset=".28" stop-color="#1b4270"/><stop offset="1" stop-color="#050d1e"/></linearGradient>
+<linearGradient id="bank" x2="0" y2="1"><stop offset="0" stop-color="#4d6b34"/><stop offset=".3" stop-color="#1f3a22"/><stop offset="1" stop-color="#08140f"/></linearGradient>
+<linearGradient id="chalk" x2=".5" y2="1"><stop offset="0" stop-color="#e9ebe6"/><stop offset=".5" stop-color="#a6b3c1"/><stop offset="1" stop-color="#3f5470"/></linearGradient>
+</defs>
+<g class="moonlight-only">
+<g id="stars" fill="#f3f2ea"></g>
+<g fill="url(#mist)"><ellipse cx="1240" cy="330" rx="420" ry="24"/><ellipse cx="980" cy="392" rx="340" ry="16"/><ellipse cx="300" cy="430" rx="380" ry="22"/><ellipse cx="1420" cy="470" rx="320" ry="18"/></g>
+<path fill="url(#far)" d="M0 690 90 640l70 26 120-92 66 48 84-30 96 66 120-34 90 30 110-88 74 26 96-94 58 40 52-26 104 92 90-22 104 58 96-36 80 30v90H0z"/>
+<g id="trees" fill="#0f2b2b"></g>
+<path fill="url(#near)" d="M0 730q150-52 310-26t330-6 300 14 350-22 310 26v60H0z"/>
+<rect y="752" width="1600" height="248" fill="url(#lake)"/>
+<ellipse cx="800" cy="752" rx="980" ry="46" fill="url(#mist)"/>
+<g stroke="#f0f3ee" stroke-linecap="round" stroke-width="3"><path stroke-opacity=".36" d="M640 786h210M900 800h120M560 812h90"/><path stroke-opacity=".2" d="M700 834h260M1040 828h130M430 846h140M820 868h170M600 890h120"/></g>
+<path fill="url(#bank)" d="M0 846q90-34 190-14t176 76 150 92H0z"/>
+<path fill="url(#chalk)" d="M1190 1000 1212 930l64-46 86-10 40-46 92-14 60 26 46-8v168z"/>
+<path fill="#23405f" fill-opacity=".5" d="M1362 874l-24 126h70l20-90zM1494 814l-8 186h60l18-150z"/>
+<path fill="url(#bank)" d="M1206 938q10-44 66-58t92-10q14-46 62-54t92 0q46 18 82 14v44q-40 26-70 6t-58 14-64 2-58 26-66 6-78 10z"/>
+<g id="sprigs" stroke="#4f7040" stroke-width="2.5" stroke-linecap="round"></g>
+</g>
+<g class="sunset-only" fill="none" stroke="#fff" stroke-linecap="round">
+<g stroke-opacity=".5" transform="translate(800 540)"><circle r="470" stroke-width="14"/><circle r="290" stroke-width="8"/><g class="spokes" stroke-width="30"></g></g>
+<g stroke-opacity=".32" transform="translate(1610 60) scale(.62)"><circle r="470" stroke-width="14"/><circle r="290" stroke-width="8"/><g class="spokes" stroke-width="30"></g></g>
+<g stroke-opacity=".32" transform="translate(-20 1010) scale(.7)"><circle r="470" stroke-width="14"/><circle r="290" stroke-width="8"/><g class="spokes" stroke-width="30"></g></g>
+</g>
+</svg>
+<header>
+  <h1 id="title">Memory board</h1>
+  <input id="q" type="search" name="search" placeholder="Search…" aria-label="Search your board" autocomplete="off">
+  <button class="pill" id="addTopic" type="button">Add<span class="long"> a topic</span></button>
+  <button class="pill" id="look" type="button">Sunset</button>
+  <button class="pill" id="save" type="button">Save</button>
+</header>
+<main>
+  <div id="scroll"><div id="world"><svg id="lines" aria-hidden="true"></svg></div></div>
+  <div id="msg"><p id="msgText">Opening your board…</p></div>
+  <button id="open" type="button">See details</button>
+  <div id="foot"><span><i class="real"></i>Real</span><span><i class="maybe"></i>Idea</span><span><i class="look">?</i>Check</span><span><i class="memo"></i>Note</span><span><i class="edit"></i>Edited</span><b id="synced"></b></div>
+</main>
+<aside id="panel" aria-label="Details"><button class="b" id="grab" type="button">Close</button><div id="body"></div></aside>
+<dialog id="saver" aria-labelledby="saverTitle">
+  <h2 id="saverTitle">Send your edits to Claude</h2>
+  <p id="saverText"></p>
+  <ol id="steps">
+    <li><b>Copy this message</b><div id="say"><output id="phrase">Save my memory board</output><button class="b go" id="copy" type="button">Copy</button></div></li>
+    <li><b>Go back to Claude</b>Open any chat, new or old.</li>
+    <li><b>Paste it and send</b>Claude updates its memory, then this board clears your edits.</li>
+  </ol>
+  <div class="row" style="margin-top:0"><button class="b" id="review" type="button">See my edits</button><button class="b" id="saverClose" type="button">Close</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button type="button" id="undo">Undo</button></div>
+
+<script type="module">
+const $=i=>document.getElementById(i);
+const h=(tag,p={},...kids)=>{const e=document.createElement(tag);for(const k in p){if(p[k]==null||p[k]===false)continue;if(k.startsWith('on'))e[k]=p[k];else if(k==='class')e.className=p[k];else if(k in e&&k!=='list')e[k]=p[k];else e.setAttribute(k,p[k])}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+const TS={info:'Just info',active:'Active',idea:'Only an idea',paused:'Paused',done:'Done',dropped:'Dropped'};
+const IS={own:'Own',considering:'Considering',sold:'Sold or gone'};
+const narrow=matchMedia('(max-width:900px)'), calm=matchMedia('(prefers-reduced-motion:reduce)');
+const raw={meta:null,topics:{},blocked:{},edits:{},notes:{}}, ready={};
+let db=null, V={topics:[],blocked:[],cats:[]}, nav={at:'home'}, pane={is:'home'}, sheet=false, query='';
+
+/* ---------- the two looks ---------- */
+const root=document.documentElement, RAMP={moonlight:['#2f57b5','#2a62a3','#236a86','#256a62','#3a6a3c'],sunset:['#2b1a86','#6a24b4','#a81c9a','#dd255d','#ee5a35','#f5a03a']};
+const look=()=>root.dataset.look==='sunset'?'sunset':'moonlight';
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const at=f=>{const R=RAMP[look()],x=Math.max(0,Math.min(.9999,f))*(R.length-1),i=x|0,a=rgb(R[i]),b=rgb(R[i+1]);return a.map((v,k)=>Math.round(v+(b[k]-v)*(x-i)))};
+const lum=c=>{const[r,g,b]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+/* Text is white or near-black, whichever reads better; where the fade passes mid-tones the bubble shifts a touch until it passes 4.6:1 */
+function tint(e,p,height){let a=at((p.y-p.r*.6)/height),b=at((p.y+p.r*.6)/height);const ink=lum([42,10,50])+.05,W=()=>1.05/(Math.max(lum(a),lum(b))+.05),D=()=>(Math.min(lum(a),lum(b))+.05)/ink,white=W()*1.12>=D();
+  for(let i=0;i<30&&(white?W():D())<4.6;i++)[a,b]=[a,b].map(c=>c.map(v=>Math.round(white?v*.975:v+(255-v)*.03)));
+  e.style.setProperty('--c1',`rgb(${a})`);e.style.setProperty('--c2',`rgb(${b})`);e.style.setProperty('--t',white?'#fff':'#2a0a32')}
+function wear(l,keep){if(l==='sunset')root.dataset.look=l;else delete root.dataset.look;$('look').textContent=l==='sunset'?'Moonlight':'Sunset';$('look').setAttribute('aria-label','Switch to the '+(l==='sunset'?'Moonlight':'Sunset')+' look');
+  if(keep){try{localStorage.look=l}catch{}db?.doc('prefs/look').set({look:l}).catch(()=>{})}if(V.topics.length)map()}
+{let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647,N='http://www.w3.org/2000/svg',mk=(p,t,a)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e)};
+  for(let i=0;i<70;i++)mk($('stars'),'circle',{cx:rnd()*1600,cy:rnd()**1.4*520,r:.8+rnd()*1.7,'fill-opacity':.35+rnd()*.6});
+  for(let i=0;i<44;i++){const left=i%2,x=left?rnd()*215:1300+rnd()*290,y=left?868+x*.1+rnd()*70:left?0:872-(x-1300)*.12+rnd()*18,l=26+rnd()*40;mk($('sprigs'),'path',{d:`M${x} ${y}q4-${l/2} 0-${l}`});for(let k=0;k<5;k++)mk($('sprigs'),'circle',{cx:x+(k%2?3:-3),cy:y-l+k*6,r:3.6-k*.3,fill:k%2?'#7fa6ea':'#e9ede8',stroke:'none'})}
+  for(let i=0;i<62;i++){const x=i*26+rnd()*20,y=742-14*Math.sin(x/190),t=16+rnd()*30;mk($('trees'),'path',{d:`M${x} ${y-t}l${t*.24} ${t*.45}h${-t*.09}l${t*.2} ${t*.62}h${-t*.7}l${t*.2} ${-t*.62}h${-t*.09}z`})}
+  document.querySelectorAll('.spokes').forEach(g=>{for(let i=0;i<12;i++){const a=i*Math.PI/6;mk(g,'path',{d:`M${330*Math.cos(a)} ${330*Math.sin(a)}L${425*Math.cos(a)} ${425*Math.sin(a)}`})}})}
+wear(look());$('look').onclick=()=>wear(look()==='sunset'?'moonlight':'sunset',1);
+
+/* ---------- model: Claude's copy with the owner's waiting edits laid on top ---------- */
+function model(){
+  const T={}, B={}, M={};
+  for(const n of Object.values(raw.notes))M[n.cat||'']={text:n.text};
+  for(const id in raw.topics){const t=raw.topics[id];T[id]={...t,id,facts:(Array.isArray(t.facts)?t.facts:[]).map(f=>({...f}))}}
+  for(const id in raw.blocked)B[id]={...raw.blocked[id],id};
+  const es=Object.entries(raw.edits).sort((a,b)=>String(a[1].at).localeCompare(String(b[1].at)));
+  for(const [id,e] of es){
+    const t=T[e.topic], f=t&&e.fact&&t.facts.find(x=>x.id===e.fact);
+    if(e.do==='topic.new')T[e.topic]={id:e.topic,title:e.title,cat:e.cat,status:e.status,facts:e.to?[{id:'first',t:e.to,wait:id}]:[],wait:id};
+    else if(e.do==='topic.status'&&t){t.status=e.to;t.wait=id}
+    else if(e.do==='topic.delete'&&t)t.gone=id;
+    else if(e.do==='fact.add'&&t)t.facts.push({id:e.fact,t:e.to,s:e.s,x:e.x,wait:id});
+    else if(e.do==='fact.edit'&&f){f.t=e.to;if(e.s)f.s=e.s;if(e.x)f.x=e.x;f.look=null;f.wait=id}
+    else if(e.do==='fact.confirm'&&f){f.look=null;f.wait=id}
+    else if(e.do==='fact.delete'&&f)f.gone=id;
+    else if(e.do==='block'){B[id]={id,what:e.what,since:e.at,wait:id};if(f)f.gone=id;else if(t)t.gone=id}
+    else if(e.do==='unblock'&&B[e.id])B[e.id].gone=id;
+    else if(e.do==='note'){if(e.on==='fact'){if(f){f.mine=e.to;f.noted=id}}else if(e.on==='topic'){if(t){t.mine=e.to;t.noted=id}}else M[e.cat||'']={text:e.to,noted:id}}
+  }
+  const topics=Object.values(T).filter(t=>!t.gone);
+  for(const t of topics){t.facts=t.facts.filter(f=>!f.gone);t.items=t.kind==='items'||t.facts.some(f=>f.s);t.look=t.facts.some(f=>f.look);t.busy=t.wait||t.noted||t.facts.some(f=>f.wait||f.noted)}
+  topics.sort((a,b)=>(a.order??99)-(b.order??99)||String(a.title).localeCompare(String(b.title)));
+  const live=topics.filter(t=>t.status!=='dropped');
+  const cats=[...(raw.meta?.categories||[])];
+  for(const t of topics)if(!cats.includes(t.cat))cats.push(t.cat);
+  V={memo:M,topics,live,dropped:topics.filter(t=>t.status==='dropped'),blocked:Object.values(B).filter(b=>!b.gone),cats:cats.filter(c=>live.some(t=>t.cat===c)),allCats:cats};
+}
+const topic=id=>V.topics.find(t=>t.id===id);
+const edits=()=>Object.keys(raw.edits).length;
+const looks=()=>V.live.flatMap(t=>t.facts.filter(f=>f.look).map(f=>({t,f})));
+const slugOf=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'x';
+const slug=s=>slugOf(s)+'-'+Math.random().toString(36).slice(2,6);
+const day=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString(undefined,{month:'short',day:'numeric',year:x.getFullYear()===new Date().getFullYear()?undefined:'numeric'})};
+/* everything inside an idea is only an idea too */
+const factCls=(f,t)=>(f.s==='considering'||(!f.s&&t.status==='idea')?' maybe':f.s==='sold'?' off':'')+(f.look?' look':'')+(f.mine?' memo':'')+(f.wait||f.noted?' wait':'');
+const topicCls=t=>(t.status==='idea'?' maybe':['dropped','paused'].includes(t.status)?' off':'')+(t.look?' look':'')+(t.mine?' memo':'')+(t.busy?' wait':'');
+
+const memoCls=k=>(V.memo[k]?.text?' memo':'')+(V.memo[k]?.noted?' wait':'');
+/* the centre bubble opens its own details; on a wide screen, where they already show, it goes to the note box */
+const centre=is=>()=>{pane={is};sheet=true;draw(1);if(!narrow.matches)$('memo')?.focus()};
+
+/* ---------- what the map shows at each level ---------- */
+function branch(){
+  if(nav.at==='cat'&&!V.cats.includes(nav.cat))nav={at:'home'};
+  if(nav.at==='topic'&&!topic(nav.id))nav={at:'home'};
+  const N=[], up=(label,to)=>N.push({id:'up',cls:'up',label,sub:'Back',go:()=>go(to)});
+  if(nav.at==='home')return{mid:{id:'root',cls:'root'+memoCls(''),label:raw.meta?.owner||'You',go:centre('home')},
+    nodes:V.cats.map(c=>{const ts=V.live.filter(t=>t.cat===c);return{id:'c:'+c,cls:'cat'+memoCls(c),label:c,sub:String(ts.length),dots:ts,go:()=>go({at:'cat',cat:c})}})};
+  if(nav.at==='cat'){up(raw.meta?.owner||'Home',{at:'home'});
+    return{mid:{id:'c:'+nav.cat,cls:'mid'+memoCls(nav.cat),label:nav.cat,go:centre('cat')},nodes:[...N,...V.live.filter(t=>t.cat===nav.cat).map(t=>({id:'t:'+t.id,cls:'topic'+topicCls(t),label:t.title,go:()=>go({at:'topic',id:t.id})}))]}}
+  if(nav.at==='topic'){const t=topic(nav.id);up(t.status==='dropped'?'Dropped':t.cat,t.status==='dropped'?{at:'dropped'}:{at:'cat',cat:t.cat});
+    return{mid:{id:'t:'+t.id,cls:'mid'+(t.mine?' memo':'')+(t.noted?' wait':''),label:t.title,go:centre('topic')},small:1,
+      nodes:[...N,...t.facts.map(f=>({id:'f:'+t.id+':'+f.id,cls:'fact'+factCls(f,t)+(pane.is==='fact'&&pane.id===f.id?' sel':''),label:f.t,go:()=>pick(t.id,f.id)})),{id:'plus',cls:'plus',label:t.items?'Add an item':'Add a fact',go:()=>{pane={is:'add'};sheet=true;draw(1)}}]}}
+  up(raw.meta?.owner||'Home',{at:'home'});
+  if(nav.at==='dropped')return{mid:{id:'x:d',cls:'mid',label:'Dropped',go:()=>go({at:'home'})},nodes:[...N,...V.dropped.map(t=>({id:'t:'+t.id,cls:'topic off',label:t.title,go:()=>go({at:'topic',id:t.id})}))]};
+  if(nav.at==='blocked')return{mid:{id:'x:b',cls:'mid',label:'Not stored',go:()=>go({at:'home'})},nodes:[...N,...V.blocked.map(b=>({id:'b:'+b.id,cls:'topic off'+(b.wait?' wait':''),label:b.what,go:()=>{pane={is:'blocked',id:b.id};sheet=true;draw(1)}}))]};
+  const q=query.trim().toLowerCase(), hit=s=>String(s||'').toLowerCase().includes(q), R=[];
+  for(const t of V.topics){if(hit(t.title)||hit(t.mine))R.push({id:'t:'+t.id,cls:'topic'+topicCls(t),label:t.title,go:()=>go({at:'topic',id:t.id})});
+    for(const f of t.facts)if(hit(f.t)||hit(f.mine)||Object.values(f.x||{}).some(hit))R.push({id:'f:'+t.id+':'+f.id,cls:'hit'+factCls(f,t),label:f.t,go:()=>pick(t.id,f.id)})}
+  return{mid:{id:'x:q',cls:'mid',label:R.length?`${R.length} found`:'Nothing found'},small:1,nodes:[...N,...R.slice(0,60)]};
+}
+
+/* ---------- layout: a ring at home, a packed cluster inside a branch; never overlaps, never wider than the screen ---------- */
+function place(b){
+  const W=$('scroll').clientWidth, H=$('scroll').clientHeight, phone=W<560, P={};
+  if(nav.at==='home'){
+    const n=b.nodes.length, r=phone?42:Math.min(66,Math.max(50,Math.min(W/n*1.05,H/9))), R=phone?46:Math.min(96,H/6.4);
+    const height=Math.max(H,phone?590:430), cx=W/2, cy=height/2-(phone?38:6);
+    const rx=Math.min(W/2-r-(phone?21:34),420), ry=Math.min(phone?cy-r-26:height/2-r-28,300);
+    P[b.mid.id]={x:cx,y:cy,r:R};
+    /* equal steps along the ellipse, so neighbours keep their distance on narrow screens */
+    const steps=720, pts=[];let len=0,px,py;
+    for(let i=0;i<=steps;i++){const a=-Math.PI/2+i/steps*2*Math.PI,x=rx*Math.cos(a),y=ry*Math.sin(a);if(i)len+=Math.hypot(x-px,y-py);pts.push([len,x,y]);px=x;py=y}
+    b.nodes.forEach((d,i)=>{const at=len*((i+.5)/n), p=pts.find(q=>q[0]>=at);P[d.id]={x:cx+p[1],y:cy+p[2],r}});
+    const tr=phone?35:42;
+    b.tuck=[['dropped','Dropped',V.dropped.length],['blocked','Not stored',V.blocked.length]].map(([at,label,c],i)=>{const d={id:'x:'+at[0],cls:'tuck',label,sub:String(c),go:()=>go({at})};P[d.id]={x:i?W-tr-10:tr+10,y:height-tr-10,r:tr};return d});
+    return{P,W,height};
+  }
+  const r=b.small?(phone?52:62):(phone?51:60), R=phone?58:80, gap=phone?6:12, dx=2*r+gap, dy=dx*.88;
+  const cols=Math.ceil(W/dx)+2, rows=Math.ceil(b.nodes.length/Math.max(1,Math.floor((W-12)/dx)))+6, spots=[];
+  for(let j=-rows;j<=rows;j++)for(let i=-cols;i<=cols;i++){if(phone&&!j)continue;const x=(i+(j&1?.5:0))*dx,y=phone?Math.sign(j)*(R+r+gap+(Math.abs(j)-1)*dy):j*dy;if(Math.abs(x)+r+4>W/2)continue;const d=Math.hypot(x,y);if(d<R+r+gap-.5)continue;spots.push([Math.hypot(x*Math.min(1,H/W),y),x,y])}
+  spots.sort((a,b)=>a[0]-b[0]||a[2]-b[2]||a[1]-b[1]);
+  const use=spots.slice(0,b.nodes.length).sort((a,b)=>Math.atan2(a[2],a[1])-Math.atan2(b[2],b[1]));
+  /* "Back" always takes the spot nearest the top left */
+  let k=0;use.forEach((s,i)=>{if(s[1]+s[2]<use[k][1]+use[k][2])k=i});
+  const order=[use[k],...use.slice(k+1),...use.slice(0,k)];
+  const top=Math.min(-R,...order.map(s=>s[2]-r)), bot=Math.max(R,...order.map(s=>s[2]+r)), pad=narrow.matches?74:20;
+  const height=Math.max(H,bot-top+16+pad), cy=(height-pad+16-(bot-top))/2-top;
+  P[b.mid.id]={x:W/2,y:cy,r:R};b.nodes.forEach((d,i)=>P[d.id]={x:W/2+order[i][1],y:cy+order[i][2],r});
+  return{P,W,height};
+}
+
+const els=new Map(); let pos={}, lastView='';
+function map(){
+  const b=branch(), {P,W,height}=place(b), world=$('world'), view=JSON.stringify(nav), moved=view!==lastView;
+  world.style.height=height+'px';
+  const all=[...b.nodes,...(b.tuck||[]),b.mid], keep=new Set(), from=pos[b.mid.id]||{x:W/2,y:height/2};
+  const T=p=>`translate(${p.x-p.r}px,${p.y-p.r}px)`;
+  for(const d of all){
+    keep.add(d.id);let e=els.get(d.id);const p=P[d.id], old=pos[d.id];
+    if(!e){e=h('button',{type:'button'});els.set(d.id,e)}
+    if(e.parentNode!==world)world.append(e);
+    e.className='n '+d.cls;e.onclick=d.go||null;e.style.setProperty('--d',2*p.r+'px');e.style.width=e.style.height=2*p.r+'px';e.style.transform=T(p);tint(e,p,height);
+    const key=d.label+'|'+(d.sub??'');if(e.dataset.k!==key){e.dataset.k=key;e.replaceChildren(h('span',{},String(d.label??'')),...(d.sub?[h('small',{},d.sub)]:[]))}
+    /* a long word shrinks to fit instead of splitting */
+    {e.style.fontSize='';const long=Math.max(...String(d.label??'').split(/[\s-]+/).map(w=>w.length)),px=parseFloat(getComputedStyle(e).fontSize),fit=2*p.r*.8/(long*.56);if(long<18&&fit<px)e.style.fontSize=Math.max(12.5,fit)+'px'}
+    e.setAttribute('aria-label',(d.sub==='Back'?'Back to ':'')+String(d.label??'')+(d.cls.includes('maybe')?', only an idea':'')+(d.cls.includes('look')?', needs a look':'')+(d.cls.includes('memo')?', has a note':'')+(d.cls.includes('wait')?', edited':'')+(d.sub&&d.sub!=='Back'?', '+d.sub:''));
+    if(moved&&!calm.matches&&e.animate){
+      if(old)e.animate([{transform:T({x:old.x,y:old.y,r:p.r})+` scale(${old.r/p.r})`},{transform:T(p)}],{duration:280,easing:'cubic-bezier(.77,0,.175,1)'});
+      else e.animate([{transform:T({x:from.x+(p.x-from.x)*.45,y:from.y+(p.y-from.y)*.45,r:p.r})+' scale(.9)',opacity:0},{transform:T(p),opacity:1}],{duration:260,easing:'cubic-bezier(.23,1,.32,1)'});
+    }
+  }
+  for(const [id,e] of els)if(!keep.has(id)){e.remove();els.delete(id)}
+  world.querySelectorAll('.dot').forEach(e=>e.remove());
+  const c=P[b.mid.id];
+  /* each category wears its topics as small dots, so ideas and open questions show from the start */
+  for(const d of b.nodes)if(d.dots){const p=P[d.id],a0=Math.atan2(p.y-c.y,p.x-c.x),n=Math.min(d.dots.length,14),st=Math.min(.32,2.6/n);
+    d.dots.slice(0,n).forEach((t,i)=>{const a=a0+(i-(n-1)/2)*st,q=p.r+13;const cls=t.look?' look':t.status==='idea'?' maybe':['paused'].includes(t.status)?' off':'';world.append(h('i',{class:'dot'+cls,style:`transform:translate(${p.x+q*Math.cos(a)-6}px,${p.y+q*Math.sin(a)-6}px)`}))})}
+  const s=$('lines');s.setAttribute('width',W);s.setAttribute('height',height);
+  s.replaceChildren(...b.nodes.filter(d=>d.id!=='plus').map(d=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line'),p=P[d.id];l.setAttribute('x1',c.x);l.setAttribute('y1',c.y);l.setAttribute('x2',p.x);l.setAttribute('y2',p.y);return l}));
+  if(moved){if(!calm.matches&&s.animate)s.animate([{opacity:0},{opacity:1}],{duration:260,delay:90,fill:'backwards'});$('scroll').scrollTop=height>$('scroll').clientHeight?c.y-$('scroll').clientHeight/2:0}
+  pos=P;lastView=view;
+}
+function go(to){nav=to;if(to.at!=='search'){query='';$('q').value=''}pane={is:to.at==='topic'?'topic':to.at==='home'?'home':to.at};sheet=false;draw(1)}
+function pick(t,f){if(nav.at!=='topic'||nav.id!==t){nav={at:'topic',id:t}}pane={is:'fact',id:f};sheet=true;draw(1)}
+
+/* ---------- saving: every action is one small waiting edit that Claude applies at the next sync ---------- */
+let undoId=null, tt;
+async function save(id,e,said){
+  try{await db.doc('edits/'+id).set({at:new Date().toISOString(),...e});undoId=id;say(said||'Updated on the board. Press Save when you’re done.',1)}
+  catch(x){say(x?.code==='quota_exceeded'?'The board is full. Press Save, then try again.':'That edit didn’t go through. Check your connection and try again.')}
+}
+async function drop(id){try{await db.doc('edits/'+id).delete();$('toast').hidden=true}catch(x){say('That didn’t undo. Check your connection and try again.')}}
+function say(t,u){$('toastText').textContent=t;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
+$('undo').onclick=()=>undoId&&drop(undoId);
+
+/* ---------- the panel ---------- */
+const B=(t,c,on)=>h('button',{type:'button',class:'b '+c,onclick:on},t);
+const field=(id,label,el)=>[h('label',{htmlFor:id},label),Object.assign(el,{id,name:id})];
+const pickOne=(o,v)=>h('select',{},Object.entries(o).map(([k,t])=>h('option',{value:k,selected:k===v},t)));
+/* A free-text note. It saves when you leave the box, so nothing typed is lost by clicking elsewhere. */
+const noteBox=(id,at,now,kept)=>{now=now||'';kept=kept||'';const a=h('textarea',{id:'memo',name:'memo',value:now,placeholder:'Add detail, or tell Claude what to do with this…'});
+  a.onchange=()=>{const to=a.value.trim();if(to===now)return;now=to;to===kept?drop(id):save(id,{do:'note',...at,from:kept,to},(to?'Note added.':'Note removed.')+' Press Save when you’re done.')};
+  return h('div',{class:'note'},h('label',{htmlFor:'memo'},'Your note to Claude'),a,h('div',{class:'row'},B(now?'Update note':'Add note','go',()=>a.value.trim()||now?a.onchange():a.focus())))};
+const keptNote=c=>Object.values(raw.notes).find(n=>(n.cat||'')===c)?.text;
+const line=(f,t,showTopic)=>h('button',{type:'button',class:'f',onclick:()=>pick(t.id,f.id)},
+  h(f.s?'strong':'span',{},f.t),f.x&&Object.entries(f.x).filter(e=>e[1]).map(([k,v])=>h('em',{},`${k}: ${v}`)),f.s&&h('em',{},IS[f.s]||f.s),
+  showTopic&&h('em',{},t.title),f.look&&h('em',{class:'look'},f.look),f.mine&&h('em',{},'Your note: '+f.mine),(f.wait||f.noted)&&h('em',{class:'look'},'Edited, not saved yet'));
+const extras=t=>{const k=new Set();t.facts.forEach(f=>Object.keys(f.x||{}).forEach(x=>k.add(x)));return[...k]};
+
+function panes(){
+  const t=nav.at==='topic'&&topic(nav.id), back=t&&h('button',{type:'button',class:'back',onclick:()=>{pane={is:'topic'};draw(1)}},'All of '+t.title);
+  if(pane.is==='changes'){
+    const E=Object.entries(raw.edits).sort((a,b)=>String(b[1].at).localeCompare(String(a[1].at)));
+    const name=e=>raw.topics[e.topic]?.title||e.title||'';
+    const say1=e=>({'topic.new':['New topic',e.title],'topic.status':[name(e)+' is now “'+(TS[e.to]||e.to)+'”',''],'topic.delete':['Delete '+name(e),''],'fact.add':['Add to '+name(e),e.to],'fact.edit':['Edit in '+name(e),e.to],'fact.confirm':['Still true',e.from],'fact.delete':['Delete from '+name(e),e.from],block:['Don’t store',e.what],unblock:['Allow again',e.what],note:[(e.to?'Note on ':'Remove note from ')+(e.on==='fact'?(raw.topics[e.topic]?.facts?.find(x=>x.id===e.fact)?.t?.replace(/^(.{70}).+/s,'$1…')||'a new fact'):e.on==='topic'?name(e):e.cat||'everything'),e.to]}[e.do]||[e.do,'']);
+    return[h('h2',{},E.length?`${E.length} edit${E.length>1?'s':''} not saved yet`:'Nothing to save'),
+      h('p',{},E.length?'These are on the board, but Claude doesn’t know about them until you save.':'Anything you edit shows up here until you save it.'),
+      E.length?h('div',{class:'row'},B('Save','go',saver)):null,
+      h('div',{style:'margin-top:18px'},E.map(([id,e])=>{const[a,b]=say1(e);return h('div',{class:'f'},h('strong',{},a),b&&h('em',{},b),h('button',{type:'button',class:'back',style:'margin:0',onclick:()=>drop(id)},'Undo'))}))];
+  }
+  if(pane.is==='newTopic'){
+    const name=h('input',{autocomplete:'off'}),cat=pickOne(Object.fromEntries(V.allCats.map(c=>[c,c])),nav.cat||V.allCats[0]),st=pickOne(TS,'info'),one=h('textarea',{});
+    return[h('h2',{},'Add a topic'),field('nt','Name',name),V.allCats.length?field('nc','Where it goes',cat):null,field('ns','Status',st),field('nf','First fact (optional)',one),
+      h('div',{class:'row'},B('Add topic','go',async()=>{if(!name.value.trim())return name.focus();const id=slug(name.value);await save('topic~'+id,{do:'topic.new',topic:id,title:name.value.trim(),cat:cat.value||'About you',status:st.value,to:one.value.trim()});go({at:'topic',id})}))];
+  }
+  if(pane.is==='blocked'&&pane.id){const b=V.blocked.find(x=>x.id===pane.id);if(b)return[h('h2',{},b.what),h('p',{},'You asked Claude not to store this'+(b.since?' on '+day(b.since):'')+'.'),
+      h('div',{class:'row'},B('Allow it again','go',()=>{b.wait?drop(b.wait):save('unblock~'+b.id,{do:'unblock',id:b.id,what:b.what},'Allowed again. Press Save when you’re done.');pane={is:'blocked'};sheet=false;draw(1)}))]}
+  if(nav.at==='blocked')return[h('h2',{},'Not stored'),h('p',{},V.blocked.length?'Claude keeps only these names, so it knows what to leave out. Pick one to allow it again.':'Nothing is blocked. Use “Don’t store this” on any topic or fact, or say it in a chat.')];
+  if(nav.at==='dropped')return[h('h2',{},'Dropped'),h('p',{},V.dropped.length?'Ideas you’ve let go of. Open one to bring it back.':'Nothing dropped. Set any topic’s status to Dropped and it moves here.')];
+  if(t&&pane.is==='add'){
+    const tx=t.items?h('input',{autocomplete:'off'}):h('textarea',{}),st=pickOne(IS,'own'),xs=t.items?extras(t).map(k=>[k,h('input',{autocomplete:'off'})]):[];
+    return[back,h('h2',{},t.items?'Add an item':'Add a fact'),field('at',t.items?'Name':'What should Claude know?',tx),t.items&&field('as','Status',st),xs.map(([k,i],n)=>field('ax'+n,k,i)),
+      h('div',{class:'row'},B('Add','go',async()=>{if(!tx.value.trim())return tx.focus();const id=slug('f');await save('fact~'+t.id+'~'+id,{do:'fact.add',topic:t.id,fact:id,to:tx.value.trim(),...(t.items?{s:st.value,x:Object.fromEntries(xs.map(([k,i])=>[k,i.value.trim()]))}:{})});pane={is:'topic'};sheet=false;draw(1)}))];
+  }
+  if(t&&pane.is==='stop'){
+    const f=pane.fact&&t.facts.find(x=>x.id===pane.fact), what=h('input',{value:f?'':t.title,autocomplete:'off',placeholder:'For example: travel agency pricing…'});
+    return[back,h('h2',{},'Don’t store this'),h('p',{},f?'Claude will skip this one detail and still remember the rest of '+t.title+'. Name it in a few words so Claude knows what to leave out.':'Claude will forget everything in this topic and stop saving anything about it.'),
+      f&&h('p',{},'“'+f.t+'”'),field('sw','What to leave out',what),
+      h('div',{class:'row'},B('Don’t store it','go',async()=>{if(!what.value.trim())return what.focus();await save(f?`fact~${t.id}~${f.id}`:'topic~'+t.id,{do:'block',what:what.value.trim(),topic:t.id,...(f?{fact:f.id}:{})},'Blocked. Press Save when you’re done.');f?(pane={is:'topic'},sheet=false,draw(1)):go({at:'home'})}))];
+  }
+  if(t&&pane.is==='fact'){
+    const f=t.facts.find(x=>x.id===pane.id);
+    if(f){
+      const key=`fact~${t.id}~${f.id}`, isNew=raw.edits[f.wait]?.do==='fact.add';
+      const tx=f.s?h('input',{value:f.t,autocomplete:'off'}):h('textarea',{value:f.t}),st=pickOne(IS,f.s),xs=f.s?extras(t).map(k=>[k,h('input',{value:f.x?.[k]||'',autocomplete:'off'})]):[];
+      if(f.ro)return[back,h('h2',{},t.title),h('p',{},f.t),h('p',{},'A scheduled task keeps this log, so it’s read-only here.')];
+      return[back,f.look&&h('div',{class:'why'},f.look),field('fx',f.s?'Name':'What Claude has saved',tx),f.s&&field('fs','Status',st),xs.map(([k,i],n)=>field('fd'+n,k,i)),
+        h('div',{class:'row'},
+          B('Update','go',async()=>{const to=tx.value.trim();if(!to)return tx.focus();await save(key,{do:isNew?'fact.add':'fact.edit',topic:t.id,fact:f.id,from:raw.topics[t.id]?.facts?.find(x=>x.id===f.id)?.t||'',to,...(f.s?{s:st.value,x:Object.fromEntries(xs.map(([k,i])=>[k,i.value.trim()]))}:{})});done()}),
+          !f.wait&&B('Still true','',async()=>{await save(key,{do:'fact.confirm',topic:t.id,fact:f.id,from:f.t},'Confirmed. Press Save when you’re done.');done()})),
+        h('div',{class:'row'},
+          B('Delete','bad',async()=>{isNew?await drop(f.wait):await save(key,{do:'fact.delete',topic:t.id,fact:f.id,from:raw.topics[t.id]?.facts?.find(x=>x.id===f.id)?.t||f.t},'Deleted. Press Save so Claude forgets it too.');done()}),
+          !isNew&&B('Don’t store this','bad',()=>{pane={is:'stop',fact:f.id};draw(1)}),
+          f.wait&&raw.edits[f.wait]?.do!=='topic.new'&&B('Undo my change','',()=>{drop(f.wait);done()})),
+        f.ok&&h('p',{style:'margin-top:16px'},'You confirmed this on '+day(f.ok)+'.'),
+        noteBox(`note~fact~${t.id}~${f.id}`,{on:'fact',topic:t.id,fact:f.id},f.mine,raw.topics[t.id]?.facts?.find(x=>x.id===f.id)?.mine)];
+    }
+  }
+  if(t){
+    const st=pickOne(TS,t.status||'info'), un=t.facts.filter(f=>f.look), isNew=raw.edits[t.wait]?.do==='topic.new';
+    st.onchange=()=>isNew?save('topic~'+t.id,{...raw.edits[t.wait],status:st.value}):save('topic~'+t.id,{do:'topic.status',topic:t.id,from:raw.topics[t.id]?.status||'info',to:st.value},st.value==='dropped'?'Dropped. It’s tucked away under Dropped if you want it back.':undefined);
+    return[h('h2',{},t.title),t.note&&h('p',{},t.note),field('ts','Status',st),
+      t.status==='dropped'&&h('div',{class:'row'},B('Bring it back','go',async()=>{await save('topic~'+t.id,{do:'topic.status',topic:t.id,from:'dropped',to:t.was||'idea'},'Back on the map.');go({at:'cat',cat:t.cat})})),
+      noteBox('note~topic~'+t.id,{on:'topic',topic:t.id,title:t.title},t.mine,raw.topics[t.id]?.mine),
+      un.length>1&&h('div',{class:'row'},B(`Confirm all ${un.length}`,'go',async()=>{for(const f of un)await db.doc(`edits/fact~${t.id}~${f.id}`).set({at:new Date().toISOString(),do:'fact.confirm',topic:t.id,fact:f.id,from:f.t});say('Confirmed all. You can still change any of them. Press Save when you’re done.')})),
+      h('h3',{},t.facts.length?`${t.facts.length} ${t.items?'item':'fact'}${t.facts.length>1?'s':''}`:'Nothing here yet'),t.facts.map(f=>line(f,t)),
+      h('div',{class:'row'},B(t.items?'Add an item':'Add a fact','go',()=>{pane={is:'add'};draw(1)}),
+        B('Delete topic','bad',async()=>{isNew?await drop(t.wait):await save('topic~'+t.id,{do:'topic.delete',topic:t.id,title:t.title},'Deleted. Press Save so Claude forgets it too.');go({at:'home'})}),
+        !isNew&&B('Don’t store this','bad',()=>{pane={is:'stop'};draw(1)})),
+      t.updated&&h('p',{style:'margin-top:18px'},'Last changed '+day(t.updated)+'.')];
+  }
+  const L=looks(), n=V.live.reduce((a,t)=>a+t.facts.length,0);
+  if(nav.at==='cat')return[h('h2',{},nav.cat),h('p',{},'Pick a bubble to see what’s inside.'),noteBox('note~cat~'+slugOf(nav.cat),{on:'cat',cat:nav.cat},V.memo[nav.cat]?.text,keptNote(nav.cat)),h('div',{style:'height:18px'}),V.live.filter(t=>t.cat===nav.cat).map(t=>h('button',{type:'button',class:'f',onclick:()=>go({at:'topic',id:t.id})},h('strong',{},t.title),h('em',{},[TS[t.status]||TS.info,t.note].filter(Boolean).join('. ')),t.look&&h('em',{class:'look'},'Needs a look')))];
+  return[h('h2',{},L.length?`${L.length} thing${L.length>1?'s':''} to check`:'All clear'),h('p',{},L.length?'These may be out of date, or Claude isn’t sure about them. Fix each one or mark it still true.':`Claude knows ${n} facts about you across ${V.live.length} topics. Pick any bubble to look around.`),noteBox('note~all',{on:'all'},V.memo['']?.text,keptNote('')),h('div',{style:'height:18px'}),L.map(({t,f})=>line(f,t,1))];
+}
+function done(){pane={is:'topic'};sheet=false;draw(1)}
+let paneKey='', dirty=false;
+$('body').addEventListener('input',e=>{if(e.target.id!=='memo'&&/INPUT|TEXTAREA/.test(e.target.tagName))dirty=true});
+function draw(force){
+  model();map();
+  const n=edits();$('save').textContent=n?`Save ${n} edit${n>1?'s':''}`:'Save';$('save').className='pill'+(n?' hot':'');saverText();
+  $('title').textContent=raw.meta?.owner?`${raw.meta.owner}’s memory board`:'Memory board';
+  $('synced').textContent=raw.meta?.syncedAt?'Last saved '+new Date(raw.meta.syncedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  /* never rebuild a form while someone is typing in it */
+  const typing=$('body').contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(force||!(typing||dirty)){dirty=false;const top=$('panel').scrollTop;$('body').replaceChildren(...panes().flat(9).filter(x=>x!=null&&x!==false&&x!==0));const k=JSON.stringify([nav,pane]);$('panel').scrollTop=k===paneKey?top:0;paneKey=k}
+  $('panel').classList.toggle('on',sheet);const L=nav.at==='home'?looks().length:0;$('open').textContent=L?`${L} to check`:'See details';$('open').classList.toggle('on',!sheet&&(nav.at==='topic'||nav.at==='cat'||L>0));
+}
+$('grab').onclick=()=>{sheet=false;if(pane.is!=='topic'&&nav.at==='topic')pane={is:'topic'};draw(1)};
+$('open').onclick=()=>{sheet=true;draw(1)};
+/* ---------- Save: the page can't reach Claude's memory, so it hands over the one message that does ---------- */
+function saverText(){const n=edits();$('saverTitle').textContent=n?'Send your edits to Claude':'Nothing new to save';$('saverText').textContent=n?`You have ${n} edit${n>1?'s':''} on the board. Claude won’t know about ${n>1?'them':'it'} until you send this message.`:'You haven’t changed anything since your last save. Edit any bubble, then come back here.';$('steps').hidden=$('review').hidden=!n}
+function saver(){saverText();$('copy').textContent='Copy';$('saver').showModal();(edits()?$('copy'):$('saverClose')).focus()}
+$('save').onclick=saver;$('saverClose').onclick=()=>$('saver').close();
+$('saver').onclick=e=>{if(e.target===$('saver'))$('saver').close()};
+$('review').onclick=()=>{$('saver').close();pane={is:'changes'};sheet=true;draw(1)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('phrase').textContent);$('copy').textContent='Copied'}catch{getSelection().selectAllChildren($('phrase'));$('copy').textContent='Selected, now copy it'}};
+$('addTopic').onclick=()=>{pane={is:'newTopic'};sheet=true;draw(1);$('nt')?.focus()};
+$('q').oninput=()=>{query=$('q').value;if(query.trim()){nav={at:'search'};pane={is:'home'};sheet=false;draw(1)}else go({at:'home'})};
+addEventListener('keydown',e=>{if(e.key!=='Escape'||$('saver').open)return;if(sheet&&narrow.matches)return $('grab').click();if(pane.is!=='topic'&&nav.at==='topic'){pane={is:'topic'};return draw(1)}
+  const t=nav.at==='topic'&&topic(nav.id);go(t?(t.status==='dropped'?{at:'dropped'}:{at:'cat',cat:t.cat}):{at:'home'})});
+
+/* ---------- start ---------- */
+function start(keep){
+  let vals=keep?.vals;
+  if(keep?.nav){nav=keep.nav;pane=keep.pane||pane;sheet=!!keep.sheet}
+  const tell=t=>{$('msg').hidden=!t;if(t)$('msgText').textContent=t};
+  const show=()=>{if(!(ready.meta&&ready.topics&&ready.edits&&ready.blocked&&ready.notes))return;
+    if(!Object.keys(raw.topics).length&&!edits())return tell('Nothing on your board yet. Say “open my memory board” in a chat with Claude and it will fill this in.');
+    tell('');draw();if(vals){for(const i in vals){const e=$(i);if(e&&e.value!==vals[i]){e.value=vals[i];if(i!=='memo')dirty=true}}vals=null}};
+  let late=setTimeout(()=>tell('Your board is taking a while to load. Check your connection. It will appear here as soon as it’s ready.'),10000);
+  const fail=()=>{clearTimeout(late);if(!Object.keys(raw.topics).length)tell('Your board can’t be opened here. Only its owner can see it, so check that you’re signed in to the right account.');else say('The board lost its connection. Reload the page to keep editing.')};
+  (async()=>{
+    db=await window.claude?.use?.('db');if(!db)return fail();
+    db.doc('meta/board').onSnapshot(s=>{const was=raw.meta?.syncedAt;raw.meta=s.exists?s.data():null;ready.meta=1;show();if(was&&raw.meta?.syncedAt!==was){$('saver').close();say('Claude saved your board.')}},fail);
+    db.doc('prefs/look').onSnapshot(s=>{const l=s.exists&&s.data().look;if(l&&l!==look()){wear(l);try{localStorage.look=l}catch{}}},()=>{});
+    for(const c of['topics','blocked','edits','notes'])db.collection(c).limit(1000).onSnapshot(s=>{raw[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(c!=='topics'||s.docs.length||!s.metadata.fromCache)ready[c]=1;if(!s.metadata.fromCache)clearTimeout(late);show()},fail);
+  })().catch(fail);
+}
+let rs;const sized=new ResizeObserver(()=>{clearTimeout(rs);rs=setTimeout(()=>{if(V.topics.length)map()},80)});sized.observe($('scroll'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({nav,pane,sheet,vals:Object.fromEntries([...$('body').querySelectorAll('input,textarea')].map(e=>[e.id,e.value]))}));
+hot?.ready?hot.ready(start):start(hot?.data);
+</script>
+</body>
+</html>
