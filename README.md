@@ -38,5 +38,3 @@ Then say **"open my memory board"** in a chat. The first time takes the longest,
 
 - Claude's memory turned on, in the version that saves memory as separate topics.
 - Artifacts that can store data. Not every plan or app may have this yet.
-
-This is an independent project. It isn't made or endorsed by Anthropic.
